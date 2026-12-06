@@ -1,11 +1,11 @@
 {
-  "name": "Expense Manager",
-  "short_name": "Expenses",
+  "name": "My Budget",
+  "short_name": "Budget",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#1f6b4f",
-  "theme_color": "#1f6b4f",
+  "background_color": "#f4f2fb",
+  "theme_color": "#5b3fd9",
   "icons": [
     {
       "src": "icon-192.png",
