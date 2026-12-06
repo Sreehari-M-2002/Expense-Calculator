@@ -2,171 +2,363 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Expense Manager</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Budget</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#1f6b4f">
+<meta name="theme-color" content="#f4f2fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14112b" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
   :root {
-    --bg: #f5f6f4;
+    --paper: #f4f2fb;
     --surface: #ffffff;
-    --text: #1d2420;
-    --muted: #66706a;
-    --line: #dde2de;
-    --accent: #1f6b4f;
-    --accent-text: #ffffff;
-    --danger: #b3261e;
-    --good: #1f6b4f;
+    --ink: #1e1840;
+    --muted: #6b6590;
+    --line: #e0dcf0;
+    --good: #12805c;
+    --bad: #d6334a;
+    --accent: #5b3fd9;
+    --accent-ink: #ffffff;
+    --c0: #ff6b57;
+    --c1: #ffb627;
+    --c2: #2ec4b6;
+    --c3: #7b61ff;
+    --c4: #3a86ff;
+    --c5: #ef476f;
+    --c6: #8ac926;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       color-scheme: dark;
-      --bg: #121614;
-      --surface: #1b211e;
-      --text: #e8ece9;
-      --muted: #97a39c;
-      --line: #2b332f;
-      --accent: #4cc38f;
-      --accent-text: #0c1511;
-      --danger: #f2837c;
-      --good: #4cc38f;
+      --paper: #14112b;
+      --surface: #201b45;
+      --ink: #f0edff;
+      --muted: #a49fc9;
+      --line: #332d63;
+      --good: #4fd8a4;
+      --bad: #ff7a8d;
+      --accent: #9b87ff;
+      --accent-ink: #14112b;
     }
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     font-size: 16px;
     line-height: 1.4;
+    -webkit-tap-highlight-color: transparent;
   }
-  main { max-width: 480px; margin: 0 auto; padding: 20px 16px 40px; }
-  h1 { font-size: 22px; margin: 0 0 16px; }
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 16px;
-    margin-bottom: 16px;
+  main {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: calc(20px + env(safe-area-inset-top)) 18px calc(48px + env(safe-area-inset-bottom));
   }
-  label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
-  input {
-    width: 100%;
-    font: inherit;
-    color: var(--text);
-    background: var(--bg);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 10px 12px;
+  button, input { font: inherit; color: inherit; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* top */
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .top h1 { font-size: 18px; font-weight: 700; margin: 0; }
+  .income {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 999px; padding: 6px 14px;
   }
-  input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .summary-row { display: flex; justify-content: space-between; padding: 6px 0; }
-  .summary-row.total { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 12px; font-weight: 700; font-size: 18px; }
-  .remaining.neg { color: var(--danger); }
-  .remaining.pos { color: var(--good); }
+  .income span { color: var(--muted); font-size: 13px; }
+  .income input {
+    width: 84px; border: none; background: transparent;
+    font-weight: 700; text-align: right; padding: 2px 0;
+  }
+  .income input:focus-visible { outline-offset: 6px; border-radius: 6px; }
+
+  /* hero */
+  .hero { margin: 30px 0 22px; }
+  .hero .label { margin: 0; color: var(--muted); font-size: 15px; }
+  .hero .big {
+    margin: 2px 0 4px;
+    font-size: clamp(44px, 15vw, 64px);
+    font-weight: 800; letter-spacing: -0.035em; line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+  }
+  .hero .big.good { color: var(--good); }
+  .hero .big.bad { color: var(--bad); }
+  .hero .sub { margin: 0; color: var(--muted); font-size: 15px; }
+
+  /* salary bar */
+  .bar-wrap { position: relative; padding: 8px 0 30px; }
+  .bar { display: flex; gap: 3px; height: 68px; }
+  .seg {
+    flex: 0 1 auto; min-width: 0; height: 100%;
+    border: none; padding: 0; border-radius: 12px; cursor: pointer;
+    transition: width .45s cubic-bezier(.3,.7,.2,1), opacity .2s, transform .2s;
+  }
+  .rest {
+    flex: 0 1 auto; min-width: 0; height: 100%;
+    border-radius: 12px; border: 2px dashed var(--good);
+    background: repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in srgb, var(--good) 28%, transparent) 7px 9px);
+    transition: width .45s cubic-bezier(.3,.7,.2,1), opacity .2s;
+  }
+  .bar.has-sel .seg:not(.on), .bar.has-sel .rest { opacity: .28; }
+  .seg.on { transform: scaleY(1.14); }
+  .mark {
+    position: absolute; top: 0; width: 2px; height: 84px;
+    background: var(--ink); box-shadow: 0 0 0 1px var(--paper);
+    border-radius: 1px; pointer-events: none; transition: left .45s cubic-bezier(.3,.7,.2,1);
+  }
+  .mark-label {
+    position: absolute; top: 84px; transform: translateX(-100%);
+    padding-right: 6px; font-size: 12px; color: var(--muted); white-space: nowrap;
+    pointer-events: none; transition: left .45s cubic-bezier(.3,.7,.2,1);
+  }
+
+  h2 { font-size: 17px; font-weight: 700; margin: 26px 0 6px; }
+
+  /* expenses */
   ul { list-style: none; margin: 0; padding: 0; }
-  li { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-  li:last-child { border-bottom: none; }
-  .name { flex: 1; }
-  .amt { font-variant-numeric: tabular-nums; }
+  .row {
+    display: grid; grid-template-columns: 1fr auto; align-items: center;
+    column-gap: 4px; row-gap: 8px;
+    margin: 0 -10px; padding: 10px 6px 12px 10px; border-radius: 14px;
+    transition: background .2s;
+  }
+  .row.sel { background: var(--surface); }
+  .pick {
+    display: grid; grid-template-columns: 14px 1fr auto; align-items: center; gap: 12px;
+    width: 100%; padding: 0; background: none; border: none; text-align: left; cursor: pointer;
+    border-radius: 8px;
+  }
+  .dot { width: 14px; height: 14px; border-radius: 50%; }
+  .info { display: flex; flex-direction: column; min-width: 0; }
+  .name { font-weight: 600; overflow-wrap: anywhere; }
+  .pct { font-size: 13px; color: var(--muted); }
+  .amt { font-weight: 700; font-variant-numeric: tabular-nums; }
   .del {
-    background: none; border: none; color: var(--muted); font-size: 20px;
-    cursor: pointer; padding: 4px 8px; border-radius: 6px; line-height: 1;
+    background: none; border: none; width: 36px; height: 36px; border-radius: 50%;
+    font-size: 22px; line-height: 1; color: var(--muted); cursor: pointer;
   }
-  .del:hover { color: var(--danger); }
-  .add { display: grid; grid-template-columns: 1fr 110px; gap: 8px; margin-top: 12px; }
+  .del:hover { color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, transparent); }
+  .track { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+  .fill { height: 100%; border-radius: 2px; transition: width .45s cubic-bezier(.3,.7,.2,1); }
+  .empty { color: var(--muted); padding: 12px 0; }
+
+  /* add */
+  .add { display: grid; grid-template-columns: 1fr 118px 46px; gap: 8px; margin-top: 14px; }
+  .add input {
+    min-width: 0; width: 100%;
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 999px; padding: 11px 14px;
+  }
+  .add input::placeholder { color: var(--muted); }
   .add button {
-    grid-column: 1 / -1;
-    font: inherit; font-weight: 600;
-    background: var(--accent); color: var(--accent-text);
-    border: none; border-radius: 8px; padding: 11px; cursor: pointer;
+    width: 46px; height: 46px; border-radius: 50%; border: none; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); font-size: 26px; line-height: 1; font-weight: 600;
   }
-  .empty { color: var(--muted); padding: 10px 0; }
-  .tips h2 { font-size: 16px; margin: 0 0 8px; }
-  .tips li { display: block; padding: 10px 0 10px 12px; border-left: 3px solid var(--accent); border-bottom: none; margin-bottom: 8px; }
-  .tips li.warn { border-left-color: var(--danger); }
+
+  /* suggestions */
+  .tips {
+    display: flex; gap: 12px; overflow-x: auto;
+    scroll-snap-type: x mandatory; scroll-padding-left: 18px; scrollbar-width: none;
+    margin: 0 -18px; padding: 6px 18px 10px;
+  }
+  .tips::-webkit-scrollbar { display: none; }
+  .tip {
+    flex: 0 0 78%; max-width: 320px; scroll-snap-align: start;
+    padding: 16px 18px; border-radius: 20px; font-size: 15px; line-height: 1.45;
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+  .tip.warn {
+    background: color-mix(in srgb, var(--bad) 14%, var(--surface));
+    border-color: color-mix(in srgb, var(--bad) 35%, transparent);
+  }
+  .tip:only-child { flex-basis: 100%; max-width: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
 </style>
 </head>
 <body>
 <main>
-  <h1>Expense Manager</h1>
+  <header class="top">
+    <h1>My budget</h1>
+    <label class="income">
+      <span>Income ₹</span>
+      <input id="income" type="number" inputmode="numeric" min="0" value="17000" aria-label="Monthly income in rupees">
+    </label>
+  </header>
 
-  <div class="card">
-    <label for="income">Monthly income (₹)</label>
-    <input id="income" type="number" inputmode="numeric" min="0" value="17000">
+  <section class="hero" aria-live="polite">
+    <p class="label" id="heroLabel"></p>
+    <p class="big" id="heroNum"></p>
+    <p class="sub" id="heroSub"></p>
+  </section>
+
+  <section class="bar-wrap" aria-label="How your income is split">
+    <div class="bar" id="bar"><div class="rest" id="rest" aria-label="Remaining"></div></div>
+    <div class="mark" id="mark"></div>
+    <div class="mark-label" id="markLabel">Save 20% line</div>
+  </section>
+
+  <h2>Expenses</h2>
+  <ul id="list"></ul>
+  <div class="add">
+    <input id="newName" type="text" placeholder="Expense name" aria-label="Expense name">
+    <input id="newAmt" type="number" inputmode="numeric" min="0" placeholder="Amount" aria-label="Amount in rupees">
+    <button id="addBtn" type="button" aria-label="Add expense">+</button>
   </div>
 
-  <div class="card">
-    <ul id="list"></ul>
-    <div class="add">
-      <input id="newName" type="text" placeholder="Expense name" aria-label="Expense name">
-      <input id="newAmt" type="number" inputmode="numeric" min="0" placeholder="Amount" aria-label="Amount">
-      <button id="addBtn" type="button">Add expense</button>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="summary-row"><span>Income</span><span class="amt" id="sIncome"></span></div>
-    <div class="summary-row"><span>Total expenses</span><span class="amt" id="sExpense"></span></div>
-    <div class="summary-row total"><span>Remaining</span><span class="amt remaining" id="sRemaining"></span></div>
-  </div>
-
-  <div class="card tips">
-    <h2>Suggestions</h2>
-    <ul id="tips"></ul>
-  </div>
+  <h2>Suggestions</h2>
+  <div class="tips" id="tips"></div>
 </main>
 
 <script>
+  const PALETTE_SIZE = 7;
+  let nextId = 1;
+  let selected = null;
+  let focusId = null;
+  let firstRender = true;
+
+  function mk(name, amount) {
+    const id = nextId++;
+    return { id, color: (id - 1) % PALETTE_SIZE, name, amount };
+  }
+
   let expenses = [
-    { name: "Rent", amount: 4000 },
-    { name: "Food", amount: 4000 },
-    { name: "Going home", amount: 800 },
-    { name: "Bus fare to office", amount: 600 },
-    { name: "Father", amount: 1000 }
+    mk("Rent", 4000),
+    mk("Food", 4000),
+    mk("Going home", 800),
+    mk("Bus fare to office", 600),
+    mk("Father", 1000)
   ];
 
-  const fmt = n => "₹" + Number(n).toLocaleString("en-IN");
   const $ = id => document.getElementById(id);
+  const fmt = n => "₹" + Number(n).toLocaleString("en-IN");
+  const segs = new Map();
 
-  function render() {
+  function syncBar(income, total, denom) {
+    const bar = $("bar");
+    const rest = $("rest");
+    const ids = new Set(expenses.map(e => e.id));
+
+    for (const [id, el] of segs) {
+      if (!ids.has(id)) {
+        el.style.width = "0%";
+        el.style.pointerEvents = "none";
+        setTimeout(() => el.remove(), 450);
+        segs.delete(id);
+      }
+    }
+
+    expenses.forEach((e, i) => {
+      let el = segs.get(e.id);
+      if (!el) {
+        el = document.createElement("button");
+        el.type = "button";
+        el.className = "seg";
+        el.style.background = "var(--c" + e.color + ")";
+        el.style.width = "0%";
+        if (firstRender) {
+          el.style.transitionDelay = (i * 90) + "ms";
+          setTimeout(() => { el.style.transitionDelay = ""; }, 1000);
+        }
+        el.addEventListener("click", () => select(e.id, false));
+        segs.set(e.id, el);
+        bar.insertBefore(el, rest);
+        void el.offsetWidth;
+      }
+      el.setAttribute("aria-label", e.name + " " + fmt(e.amount));
+      el.style.width = (e.amount / denom * 100) + "%";
+      el.classList.toggle("on", e.id === selected);
+    });
+
+    const rem = Math.max(0, income - total);
+    rest.style.display = rem > 0 ? "" : "none";
+    rest.style.width = (rem / denom * 100) + "%";
+    bar.classList.toggle("has-sel", selected !== null);
+
+    const mark = $("mark");
+    const label = $("markLabel");
+    const show = income > 0;
+    mark.style.display = show ? "" : "none";
+    label.style.display = show ? "" : "none";
+    const pos = (income * 0.8 / denom * 100) + "%";
+    mark.style.left = pos;
+    label.style.left = pos;
+  }
+
+  function renderList(income) {
     const list = $("list");
     list.innerHTML = "";
     if (expenses.length === 0) {
-      const p = document.createElement("li");
-      p.className = "empty";
-      p.textContent = "No expenses yet. Add one below.";
-      list.appendChild(p);
-    }
-    expenses.forEach((e, i) => {
       const li = document.createElement("li");
-      const n = document.createElement("span");
-      n.className = "name";
-      n.textContent = e.name;
-      const a = document.createElement("span");
-      a.className = "amt";
-      a.textContent = fmt(e.amount);
-      const d = document.createElement("button");
-      d.className = "del";
-      d.type = "button";
-      d.setAttribute("aria-label", "Delete " + e.name);
-      d.textContent = "×";
-      d.onclick = () => { expenses.splice(i, 1); render(); };
-      li.append(n, a, d);
+      li.className = "empty";
+      li.textContent = "No expenses yet. Add one below.";
+      list.appendChild(li);
+      return;
+    }
+    expenses.forEach(e => {
+      const li = document.createElement("li");
+      li.className = "row" + (e.id === selected ? " sel" : "");
+
+      const pick = document.createElement("button");
+      pick.type = "button";
+      pick.className = "pick";
+      pick.setAttribute("aria-pressed", e.id === selected ? "true" : "false");
+      pick.dataset.id = e.id;
+
+      const dot = document.createElement("span");
+      dot.className = "dot";
+      dot.style.background = "var(--c" + e.color + ")";
+
+      const info = document.createElement("span");
+      info.className = "info";
+      const name = document.createElement("span");
+      name.className = "name";
+      name.textContent = e.name;
+      const pct = document.createElement("span");
+      pct.className = "pct";
+      pct.textContent = income > 0 ? Math.round(e.amount / income * 100) + "% of income" : "";
+      info.append(name, pct);
+
+      const amt = document.createElement("span");
+      amt.className = "amt";
+      amt.textContent = fmt(e.amount);
+
+      pick.append(dot, info, amt);
+      pick.addEventListener("click", () => select(e.id, true));
+
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "del";
+      del.setAttribute("aria-label", "Delete " + e.name);
+      del.textContent = "×";
+      del.addEventListener("click", () => {
+        expenses = expenses.filter(x => x.id !== e.id);
+        if (selected === e.id) selected = null;
+        render();
+      });
+
+      const track = document.createElement("div");
+      track.className = "track";
+      const fill = document.createElement("div");
+      fill.className = "fill";
+      fill.style.background = "var(--c" + e.color + ")";
+      fill.style.width = income > 0 ? Math.min(100, e.amount / income * 100) + "%" : "0%";
+      track.appendChild(fill);
+
+      li.append(pick, del, track);
       list.appendChild(li);
     });
 
-    const income = Number($("income").value) || 0;
-    const total = expenses.reduce((s, e) => s + e.amount, 0);
-    const rem = income - total;
-    $("sIncome").textContent = fmt(income);
-    $("sExpense").textContent = fmt(total);
-    const r = $("sRemaining");
-    r.textContent = (rem < 0 ? "-" : "") + fmt(Math.abs(rem));
-    r.className = "amt remaining " + (rem < 0 ? "neg" : "pos");
-    renderTips(income, total, rem);
+    if (focusId !== null) {
+      const el = list.querySelector('.pick[data-id="' + focusId + '"]');
+      if (el) el.focus();
+      focusId = null;
+    }
   }
 
   function renderTips(income, total, rem) {
@@ -204,27 +396,63 @@
       }
     }
 
-    const ul = $("tips");
-    ul.innerHTML = "";
+    const box = $("tips");
+    box.innerHTML = "";
     tips.forEach(t => {
-      const li = document.createElement("li");
-      if (t.warn) li.className = "warn";
-      li.textContent = t.text;
-      ul.appendChild(li);
+      const d = document.createElement("div");
+      d.className = "tip" + (t.warn ? " warn" : "");
+      d.textContent = t.text;
+      box.appendChild(d);
     });
   }
 
-  $("addBtn").onclick = () => {
+  function render() {
+    const income = Number($("income").value) || 0;
+    const total = expenses.reduce((s, e) => s + e.amount, 0);
+    const rem = income - total;
+    const denom = Math.max(income, total, 1);
+
+    const num = $("heroNum");
+    if (rem < 0) {
+      $("heroLabel").textContent = "Over budget by";
+      num.textContent = fmt(-rem);
+      num.className = "big bad";
+      $("heroSub").textContent = fmt(total) + " of expenses on " + fmt(income) + " income";
+    } else {
+      $("heroLabel").textContent = "Left this month";
+      num.textContent = fmt(rem);
+      num.className = "big good";
+      $("heroSub").textContent = "after " + fmt(total) + " of expenses";
+    }
+
+    syncBar(income, total, denom);
+    renderList(income);
+    renderTips(income, total, rem);
+    firstRender = false;
+  }
+
+  function select(id, fromList) {
+    selected = selected === id ? null : id;
+    if (fromList) focusId = id;
+    render();
+  }
+
+  function addExpense() {
     const name = $("newName").value.trim();
     const amount = Number($("newAmt").value);
     if (!name || !(amount > 0)) return;
-    expenses.push({ name, amount });
+    expenses.push(mk(name, amount));
     $("newName").value = "";
     $("newAmt").value = "";
     render();
     $("newName").focus();
-  };
+  }
+
+  $("addBtn").addEventListener("click", addExpense);
+  $("newAmt").addEventListener("keydown", e => { if (e.key === "Enter") addExpense(); });
+  $("newName").addEventListener("keydown", e => { if (e.key === "Enter") $("newAmt").focus(); });
   $("income").addEventListener("input", render);
+  $("income").addEventListener("focus", e => e.target.select());
 
   render();
 
@@ -234,4 +462,3 @@
 </script>
 </body>
 </html>
-
