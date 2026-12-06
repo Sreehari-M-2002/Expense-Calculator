@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expense Manager</title>
+<style>
+  :root {
+    --bg: #f5f6f4;
+    --surface: #ffffff;
+    --text: #1d2420;
+    --muted: #66706a;
+    --line: #dde2de;
+    --accent: #1f6b4f;
+    --accent-text: #ffffff;
+    --danger: #b3261e;
+    --good: #1f6b4f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #121614;
+      --surface: #1b211e;
+      --text: #e8ece9;
+      --muted: #97a39c;
+      --line: #2b332f;
+      --accent: #4cc38f;
+      --accent-text: #0c1511;
+      --danger: #f2837c;
+      --good: #4cc38f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  main { max-width: 480px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 22px; margin: 0 0 16px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+  input {
+    width: 100%;
+    font: inherit;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .summary-row { display: flex; justify-content: space-between; padding: 6px 0; }
+  .summary-row.total { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 12px; font-weight: 700; font-size: 18px; }
+  .remaining.neg { color: var(--danger); }
+  .remaining.pos { color: var(--good); }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  li:last-child { border-bottom: none; }
+  .name { flex: 1; }
+  .amt { font-variant-numeric: tabular-nums; }
+  .del {
+    background: none; border: none; color: var(--muted); font-size: 20px;
+    cursor: pointer; padding: 4px 8px; border-radius: 6px; line-height: 1;
+  }
+  .del:hover { color: var(--danger); }
+  .add { display: grid; grid-template-columns: 1fr 110px; gap: 8px; margin-top: 12px; }
+  .add button {
+    grid-column: 1 / -1;
+    font: inherit; font-weight: 600;
+    background: var(--accent); color: var(--accent-text);
+    border: none; border-radius: 8px; padding: 11px; cursor: pointer;
+  }
+  .empty { color: var(--muted); padding: 10px 0; }
+  .tips h2 { font-size: 16px; margin: 0 0 8px; }
+  .tips li { display: block; padding: 10px 0 10px 12px; border-left: 3px solid var(--accent); border-bottom: none; margin-bottom: 8px; }
+  .tips li.warn { border-left-color: var(--danger); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Expense Manager</h1>
+
+  <div class="card">
+    <label for="income">Monthly income (₹)</label>
+    <input id="income" type="number" inputmode="numeric" min="0" value="17000">
+  </div>
+
+  <div class="card">
+    <ul id="list"></ul>
+    <div class="add">
+      <input id="newName" type="text" placeholder="Expense name" aria-label="Expense name">
+      <input id="newAmt" type="number" inputmode="numeric" min="0" placeholder="Amount" aria-label="Amount">
+      <button id="addBtn" type="button">Add expense</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="summary-row"><span>Income</span><span class="amt" id="sIncome"></span></div>
+    <div class="summary-row"><span>Total expenses</span><span class="amt" id="sExpense"></span></div>
+    <div class="summary-row total"><span>Remaining</span><span class="amt remaining" id="sRemaining"></span></div>
+  </div>
+
+  <div class="card tips">
+    <h2>Suggestions</h2>
+    <ul id="tips"></ul>
+  </div>
+</main>
+
+<script>
+  let expenses = [
+    { name: "Rent", amount: 4000 },
+    { name: "Food", amount: 4000 },
+    { name: "Going home", amount: 800 },
+    { name: "Bus fare to office", amount: 600 },
+    { name: "Father", amount: 1000 }
+  ];
+
+  const fmt = n => "₹" + Number(n).toLocaleString("en-IN");
+  const $ = id => document.getElementById(id);
+
+  function render() {
+    const list = $("list");
+    list.innerHTML = "";
+    if (expenses.length === 0) {
+      const p = document.createElement("li");
+      p.className = "empty";
+      p.textContent = "No expenses yet. Add one below.";
+      list.appendChild(p);
+    }
+    expenses.forEach((e, i) => {
+      const li = document.createElement("li");
+      const n = document.createElement("span");
+      n.className = "name";
+      n.textContent = e.name;
+      const a = document.createElement("span");
+      a.className = "amt";
+      a.textContent = fmt(e.amount);
+      const d = document.createElement("button");
+      d.className = "del";
+      d.type = "button";
+      d.setAttribute("aria-label", "Delete " + e.name);
+      d.textContent = "×";
+      d.onclick = () => { expenses.splice(i, 1); render(); };
+      li.append(n, a, d);
+      list.appendChild(li);
+    });
+
+    const income = Number($("income").value) || 0;
+    const total = expenses.reduce((s, e) => s + e.amount, 0);
+    const rem = income - total;
+    $("sIncome").textContent = fmt(income);
+    $("sExpense").textContent = fmt(total);
+    const r = $("sRemaining");
+    r.textContent = (rem < 0 ? "-" : "") + fmt(Math.abs(rem));
+    r.className = "amt remaining " + (rem < 0 ? "neg" : "pos");
+    renderTips(income, total, rem);
+  }
+
+  function renderTips(income, total, rem) {
+    const tips = [];
+    const add = (text, warn) => tips.push({ text, warn });
+
+    if (income <= 0) {
+      add("Enter your monthly income to see suggestions.", false);
+    } else {
+      const target = Math.round(income * 0.2);
+
+      if (rem < 0) {
+        add("Your expenses are " + fmt(-rem) + " more than your income. Reduce expenses by at least this amount.", true);
+      } else if (rem >= target) {
+        add("You can save " + fmt(target) + " (20% of income) and still have " + fmt(rem - target) + " left.", false);
+      } else {
+        add("Your remaining " + fmt(rem) + " is below the 20% savings target of " + fmt(target) + ". Reduce expenses by " + fmt(target - rem) + " to reach it.", true);
+      }
+
+      const saving = rem >= target ? target : rem;
+      if (total > 0 && saving > 0) {
+        const goal = total * 3;
+        const months = Math.ceil(goal / saving);
+        add("Keep an emergency fund of 3 months of expenses (" + fmt(goal) + "). Saving " + fmt(saving) + " per month, this takes " + months + " months.", false);
+      }
+
+      expenses.forEach(e => {
+        const pct = Math.round(e.amount / income * 100);
+        if (pct > 30) add(e.name + " is " + pct + "% of your income. Keep any single expense under 30%.", true);
+      });
+
+      if (expenses.length > 0) {
+        const big = expenses.reduce((a, b) => (b.amount > a.amount ? b : a));
+        add("Your biggest expense is " + big.name + " at " + fmt(big.amount) + " (" + Math.round(big.amount / income * 100) + "% of income).", false);
+      }
+    }
+
+    const ul = $("tips");
+    ul.innerHTML = "";
+    tips.forEach(t => {
+      const li = document.createElement("li");
+      if (t.warn) li.className = "warn";
+      li.textContent = t.text;
+      ul.appendChild(li);
+    });
+  }
+
+  $("addBtn").onclick = () => {
+    const name = $("newName").value.trim();
+    const amount = Number($("newAmt").value);
+    if (!name || !(amount > 0)) return;
+    expenses.push({ name, amount });
+    $("newName").value = "";
+    $("newAmt").value = "";
+    render();
+    $("newName").focus();
+  };
+  $("income").addEventListener("input", render);
+
+  render();
+</script>
+</body>
+</html>
